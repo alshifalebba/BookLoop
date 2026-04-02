@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "192038238592",
+    "project_id": "bookloop-8d8f2",
+    "storage_bucket": "bookloop-8d8f2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:192038238592:android:a332d3c6b7e22e616a2965",
+        "android_client_info": {
+          "package_name": "com.example.bookloop"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC383gKpRdMWEjbUgzfVMALUUeJ3OL1FvE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
