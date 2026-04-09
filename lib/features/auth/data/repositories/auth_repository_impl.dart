@@ -1,8 +1,11 @@
+import 'dart:io';
 import 'package:dartz/dartz.dart';
+import 'package:firebase_auth/firebase_auth.dart' hide User;
 import '../../../../core/error/failures.dart';
+import '../../../../core/error/exceptions.dart';
+import '../datasources/auth_remote_datasource.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/repositories/auth_repository.dart';
-import '../datasources/auth_remote_data_source.dart';
 
 class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource remoteDataSource;
@@ -10,56 +13,104 @@ class AuthRepositoryImpl implements AuthRepository {
   AuthRepositoryImpl({required this.remoteDataSource});
 
   @override
-  Future<Either<Failure, UserEntity>> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<Either<Failure, UserEntity>> login({required String email, required String password}) async {
     try {
-      final user = await remoteDataSource.signIn(
-        email: email,
-        password: password,
-      );
-      return Right(user);
-    } catch (e) {
-      return Left(AuthFailure(e.toString()));
+      final userModel = await remoteDataSource.login(email: email, password: password);
+      return Right(userModel);
+    } on AuthException catch (e) {
+      return Left(AuthFailure(e.message));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
     }
   }
 
   @override
-  Future<Either<Failure, UserEntity>> signUp({
-    required String name,
-    required String email,
-    required String password,
-  }) async {
+  Future<Either<Failure, UserEntity>> signUp({required String name, required String email, required String password}) async {
     try {
-      final user = await remoteDataSource.signUp(
-        name: name,
-        email: email,
-        password: password,
-      );
-      return Right(user);
-    } catch (e) {
-      return Left(AuthFailure(e.toString()));
+      final userModel = await remoteDataSource.signUp(name: name, email: email, password: password);
+      return Right(userModel);
+    } on AuthException catch (e) {
+      return Left(AuthFailure(e.message));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
     }
   }
 
   @override
-  Future<Either<Failure, void>> signOut() async {
+  Future<Either<Failure, void>> logout() async {
     try {
-      await remoteDataSource.signOut();
+      await remoteDataSource.logout();
       return const Right(null);
     } catch (e) {
-      return Left(AuthFailure(e.toString()));
+      return Left(ServerFailure(e.toString()));
     }
   }
 
   @override
-  Future<Either<Failure, UserEntity?>> getCurrentUser() async {
+  Future<Either<Failure, UserEntity>> getCurrentUser() async {
     try {
-      final user = await remoteDataSource.getCurrentUser();
-      return Right(user);
+      final userModel = await remoteDataSource.getCurrentUser();
+      return Right(userModel);
+    } on AuthException catch (e) {
+      return Left(AuthFailure(e.message));
     } catch (e) {
-      return Left(AuthFailure(e.toString()));
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> updateProfile({
+    required String name,
+    String? bio,
+    String? photoUrl,
+  }) async {
+    try {
+      final currentUser = FirebaseAuth.instance.currentUser;
+      if (currentUser == null) return Left(AuthFailure('Not logged in'));
+      
+      await remoteDataSource.updateProfileData(
+        userId: currentUser.uid,
+        name: name,
+        bio: bio,
+        photoUrl: photoUrl,
+      );
+      return const Right(null);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> updateEmail(String email) async {
+    try {
+      await remoteDataSource.updateEmail(email);
+      return const Right(null);
+    } on AuthException catch (e) {
+      return Left(AuthFailure(e.message));
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, String>> uploadProfileImage(dynamic imageFile) async {
+    try {
+      final currentUser = FirebaseAuth.instance.currentUser;
+      if (currentUser == null) return Left(AuthFailure('Not logged in'));
+      
+      final downloadUrl = await remoteDataSource.uploadProfileImage(
+        imageFile as File,
+        currentUser.uid,
+      );
+      return Right(downloadUrl);
+    } on ServerException catch (e) {
+      return Left(ServerFailure(e.message));
+    } catch (e) {
+      return Left(ServerFailure(e.toString()));
     }
   }
 }

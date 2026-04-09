@@ -1,27 +1,22 @@
 import 'package:equatable/equatable.dart';
-import '../../domain/entities/message_entity.dart';
 
 abstract class ChatEvent extends Equatable {
   const ChatEvent();
-
   @override
   List<Object?> get props => [];
 }
 
-class FetchMessagesRequested extends ChatEvent {
+class LoadMessages extends ChatEvent {
   final String bookId;
-  const FetchMessagesRequested(this.bookId);
-
+  const LoadMessages(this.bookId);
   @override
   List<Object?> get props => [bookId];
 }
 
-class SendMessageRequested extends ChatEvent {
+class SendMessage extends ChatEvent {
   final String bookId;
-  final MessageEntity message;
-
-  const SendMessageRequested(this.bookId, this.message);
-
+  final String text;
+  const SendMessage({required this.bookId, required this.text});
   @override
-  List<Object?> get props => [bookId, message];
+  List<Object?> get props => [bookId, text];
 }
